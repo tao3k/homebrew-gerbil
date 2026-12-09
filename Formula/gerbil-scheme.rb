@@ -41,32 +41,52 @@ class GerbilScheme < Formula
       ENV.prepend_path("PATH", "/usr/bin")
     end
 
-    ENV["GERBIL_GCC"] = ENV.cc.to_s
-    ENV["CC"] = ENV.cc.to_s
-    ENV["CXX"] = ENV.cxx.to_s
+    gcc_formula = Formula[OS.mac? ? "gcc" : "gcc@13"]
+    gcc_major = gcc_formula.version.major
+    c_compiler = gcc_formula.opt_bin/"gcc-#{gcc_major}"
+    cxx_compiler = gcc_formula.opt_bin/"g++-#{gcc_major}"
+    odie "Missing GCC compiler #{c_compiler}" unless c_compiler.executable?
+    odie "Missing GCC compiler #{cxx_compiler}" unless cxx_compiler.executable?
+    # Use the dependency's compiler directly. Homebrew's compiler shim rewrites
+    # Gambit's per-file -O1/-O3 policy and injects an incompatible -oso_prefix.
+    ENV["GERBIL_GCC"] = c_compiler.to_s
+    ENV["CC"] = c_compiler.to_s
+    ENV["CXX"] = cxx_compiler.to_s
     ENV.append "CFLAGS", "-pipe"
     openssl_include = formula_opt_include("openssl@3")
     ENV.append "CPPFLAGS", "-I#{openssl_include} -include #{openssl_include}/openssl/kdf.h"
     ENV.append "LDFLAGS", "-L#{formula_opt_lib("openssl@3")}"
     if OS.mac?
       ENV.append "CPPFLAGS", "-isysroot #{MacOS.sdk_path}"
+      ENV.append "LDFLAGS", "-Wl,-ld_classic"
     end
 
-    system ENV.cc.to_s, "--version"
-    system "./configure",
-           "--prefix=#{prefix}",
-           "--enable-march=native",
-           # Zero removes both limits; keep the release build fully optimized.
-           "--enable-single-host=0",
-           "--enable-optimized-module-limit=0",
-           "--enable-c-opt=-O1",
-           "--enable-c-opt-rts=yes",
-           "--enable-gcc-opts",
-           "--enable-inline-jumps",
-           "--enable-dynamic-clib",
-           "--enable-trust-c-tco"
+    system c_compiler, "--version"
+    # Gerbil 0.18.2 injects single-host and fixed runtime options before
+    # forwarding user configure arguments. Keep policy in this formula so the
+    # v18 runtime stays non-SMP and chooses its own runtime defaults.
+    inreplace "configure",
+              /readonly default_gambit_config=.*/,
+              'readonly default_gambit_config="--enable-targets=${gerbil_targets}"'
+    configure_args = [
+      "--prefix=#{prefix}",
+      "--enable-march=native",
+      # Zero removes both limits; keep the release build fully optimized.
+      "--enable-single-host=0",
+      "--enable-optimized-module-limit=0",
+      "--enable-c-opt=-O1",
+      "--enable-c-opt-rts=yes",
+      "--enable-inline-jumps",
+      "--enable-dynamic-clib",
+      "--enable-trust-c-tco",
+    ]
+    configure_args << "--enable-gcc-opts"
+    system "./configure", *configure_args
     bootstrap_bin = buildpath/"bootstrap/bin"
-    %w[prepare gambit boot-gxi stage0 stage1 stdlib libgerbil].each do |target|
+    %w[
+      prepare gambit boot-gxi stage0 stage1 stdlib libgerbil
+      lang r7rs-large srfi tools
+    ].each do |target|
       ohai "Building Gerbil phase #{target} with #{build_cores} core(s)"
       with_env("GERBIL_BUILD_FLAGS" => "-j#{build_cores}") do
         system "./build.sh", target
@@ -99,6 +119,6 @@ class GerbilScheme < Formula
     processor_count = shell_output(
       "#{bin}/gxi -e '(write (##current-vm-processor-count))'",
     ).to_i
-    assert_operator processor_count, :>, 1
+    assert_equal 1, processor_count
   end
 end
