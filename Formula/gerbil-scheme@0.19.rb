@@ -4,10 +4,10 @@
 class GerbilSchemeAT019 < Formula
   desc "Opinionated dialect of Scheme designed for Systems Programming"
   homepage "https://cons.io"
-  url "https://github.com/tao3k/gerbil-bazel/releases/download/gerbil-v0.19-45a268a9175578f9be9d780d36f4ab1367adaf99-darwin-aarch64-gcc16-arm64-aot-tools-single-host-unlimited-smp-multiple-threaded-vms-patch1c4a1cb349b3-build8eb4928c52a2/gerbil-v0.19-45a268a9175578f9be9d780d36f4ab1367adaf99-darwin-aarch64-gcc16-arm64-aot-tools-single-host-unlimited-smp-multiple-threaded-vms-patch1c4a1cb349b3-build8eb4928c52a2.tar.gz"
+  url "https://github.com/tao3k/gerbil-bazel/releases/download/gerbil-v0.19-4c1555ffa1ade7e2034cb8abfdac50add123773b-darwin-aarch64-gcc16-arm64-aot-tools-single-host-unlimited-smp-multiple-threaded-vms-patch496e15b06986-buildd944bd389acd/gerbil-v0.19-4c1555ffa1ade7e2034cb8abfdac50add123773b-darwin-aarch64-gcc16-arm64-aot-tools-single-host-unlimited-smp-multiple-threaded-vms-patch496e15b06986-buildd944bd389acd.tar.gz"
   # A release timestamp keeps hash-based builds ordered for brew upgrade and link.
-  version "0.19.20261209001500.45a268a.patch1c4a1cb349b3"
-  sha256 "2d24d3c45b329797c24344405f27aaeb6d127a2765b0b3ae66abfe0f9b00359a"
+  version "0.19.20261210171000.4c1555f.patch496e15b06986"
+  sha256 "c768d016bda31cf262e746b3f920d75059ac1c30cd5554995320c4258563a457"
   license any_of: ["LGPL-2.1-or-later", "Apache-2.0"]
 
   keg_only :versioned_formula
@@ -45,7 +45,7 @@ class GerbilSchemeAT019 < Formula
   end
 
   test do
-    assert_match "45a268a", shell_output("#{bin}/gxi -v 2>&1")
+    assert_match "4c1555f", shell_output("#{bin}/gxi -v 2>&1")
     assert_equal "#t\n", shell_output(
       "#{bin}/gxi -e '(begin (import :gerbil/runtime/system) (write (gerbil-runtime-smp?)) (newline))'",
     )
